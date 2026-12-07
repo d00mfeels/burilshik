@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Бурильщик</title>
+<style>
+:root{--bg:#f3efe8;--card:#fffdf9;--tx:#2b2620;--mut:#7a7168;--ac:#d9622b;--ac2:#b94a1b;--bd:#e3dacb;--sky:#cfe6f2;--hole:#1a1511;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1b1815;--card:#26221e;--tx:#f0e9df;--mut:#a69c90;--bd:#3a342d;--sky:#2c4252;--hole:#050403;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1b1815;--card:#26221e;--tx:#f0e9df;--mut:#a69c90;--bd:#3a342d;--sky:#2c4252;--hole:#050403;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.45}
+.app{max-width:960px;margin:0 auto;padding:18px;display:grid;grid-template-columns:minmax(260px,340px) 1fr;gap:18px}
+h1{grid-column:1/-1;margin:0;font-size:26px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+h1 small{font-size:14px;font-weight:400;color:var(--mut)}
+.stage{background:var(--card);border:1px solid var(--bd);border-radius:16px;overflow:hidden;position:relative}
+.sky{height:90px;background:var(--sky);position:relative}
+.sky svg{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:80px;height:90px}
+.earth{height:440px;position:relative}
+.layer{position:absolute;left:0;right:0;display:flex;align-items:center;padding-left:8px;font-size:12px;font-weight:600;color:rgba(0,0,0,.7)}
+.layer span{opacity:0;transition:opacity .5s;background:rgba(255,255,255,.55);padding:1px 6px;border-radius:6px}
+.layer.on span{opacity:1}
+.hole{position:absolute;left:50%;top:0;width:10px;margin-left:-5px;background:var(--hole);transition:height .35s}
+.hole:after{content:"";position:absolute;left:-3px;bottom:-9px;border:8px solid transparent;border-top:10px solid #9aa3ab;border-bottom:0}
+.rig-shake svg{animation:sh .25s}
+@keyframes sh{25%{transform:translateX(-50%) translateY(2px)}75%{transform:translateX(-50%) translateY(-2px)}}
+.gush{position:absolute;left:50%;bottom:0;width:14px;margin-left:-7px;height:0;background:linear-gradient(#000,#2a1a0c);border-radius:8px 8px 0 0;z-index:3}
+.win .gush{animation:g 1.2s forwards}
+@keyframes g{to{height:85px;width:26px;margin-left:-13px}}
+.panel{display:flex;flex-direction:column;gap:14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:16px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tab{flex:1;min-width:44px;padding:8px 0;border-radius:10px;border:1px solid var(--bd);background:transparent;color:var(--tx);font:inherit;cursor:pointer}
+.tab.cur{background:var(--ac);color:#fff;border-color:var(--ac)}
+.tab.ok:not(.cur){border-color:var(--ac);color:var(--ac)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.stats b{display:block;font-size:24px}
+.stats span{font-size:12px;color:var(--mut)}
+.bar{height:12px;border-radius:8px;background:var(--bd);overflow:hidden;margin-top:12px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#f0a35a,var(--ac));transition:width .35s}
+.btns{display:flex;gap:10px}
+button.main{flex:1;padding:16px;font-size:20px;font-weight:700;border:0;border-radius:14px;background:var(--ac);color:#fff;cursor:pointer;box-shadow:0 4px 0 var(--ac2)}
+button.main:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ac2)}
+button.main:disabled{opacity:.45;cursor:default}
+button.sec{padding:0 16px;border-radius:14px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font:inherit;cursor:pointer}
+.info{display:flex;gap:12px;align-items:flex-start;min-height:70px}
+.chip{width:22px;height:22px;border-radius:6px;flex:none;border:1px solid rgba(0,0,0,.2);margin-top:3px}
+.info h3,.msg h2{margin:0 0 2px;font-size:17px}
+.info p{margin:0;color:var(--mut);font-size:14px}
+.msg{display:none;text-align:center;border-color:var(--ac)}
+.msg.show{display:block}
+.msg p{margin:6px 0 12px}
+details summary{cursor:pointer;font-weight:600}
+.rocks{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;margin-top:12px}
+.rocks div{display:flex;gap:8px;font-size:13px}
+.rocks .chip{width:16px;height:16px;margin-top:2px}
+.rocks b{display:block}.rocks span{color:var(--mut)}
+@media(max-width:720px){.app{grid-template-columns:1fr}.rocks{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="app">
+<h1>⛏️ Бурильщик <small id="best"></small></h1>
+<div class="stage" id="stage">
+  <div class="sky" id="sky"><div class="gush"></div>
+    <svg viewBox="0 0 80 90"><path d="M40 6 14 88M40 6 66 88M24 56h32M30 34h20" stroke="#5b6670" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="40" cy="6" r="5" fill="#d9622b"/></svg></div>
+  <div class="earth" id="earth"></div>
+</div>
+<div class="panel">
+  <div class="card"><div class="tabs" id="tabs"></div></div>
+  <div class="card">
+    <div class="stats"><div><b id="depth">0</b><span>глубина, м</span></div><div><b id="score">0</b><span>очки</span></div><div><b id="clicks">0</b><span>ударов</span></div></div>
+    <div class="bar"><i id="prog"></i></div>
+  </div>
+  <div class="btns"><button class="main" id="drill">Бурить</button><button class="sec" id="restart">Начать заново</button><button class="sec" id="snd" title="Звук">🔊</button></div>
+  <div class="card info"><div class="chip" id="ichip" style="background:#ddd"></div><div><h3 id="iname">Готов к бурению</h3><p id="itext">Нажми «Бурить» и спускайся вниз. Мягкие породы проходятся быстро, твёрдые — медленнее.</p></div></div>
+  <div class="card msg" id="msg"><h2 id="mt"></h2><p id="mp"></p><button class="main" id="next">Следующий уровень</button></div>
+  <details class="card"><summary>📖 Справочник пород</summary><div class="rocks" id="rocks"></div></details>
+</div>
+</div>
+<script>
+const R={
+ soil:{n:"Почва",c:"#7a5230",s:20,t:"Верхний плодородный слой с остатками растений. Бурится легко."},
+ clay:{n:"Глина",c:"#b9774a",s:15,t:"Вязкая порода, плохо пропускает воду. Часто служит «крышкой» для нефти."},
+ sand:{n:"Песок",c:"#e7cf8e",s:20,t:"Рыхлая порода из зёрен кварца. Хорошо пропускает воду и нефть."},
+ sst:{n:"Песчаник",c:"#cf9d5e",s:12,t:"Песок, сцементированный за миллионы лет. Нередко служит коллектором нефти."},
+ lime:{n:"Известняк",c:"#d8d3c4",s:10,t:"Осадочная порода из остатков морских организмов. Средней твёрдости."},
+ shale:{n:"Сланец",c:"#5f6670",s:9,t:"Слоистая тёмная порода. Может содержать органику — источник нефти."},
+ salt:{n:"Каменная соль",c:"#e9eef2",s:14,t:"Пластичная, непроницаемая порода. Надёжно запирает нефть под собой."},
+ gran:{n:"Гранит",c:"#a8707a",s:6,t:"Твёрдая магматическая порода. Бур идёт медленно, но очки того стоят."},
+ oil:{n:"Нефтеносный пласт",c:"#2a1a0c",s:0,t:"Пористая порода, пропитанная нефтью. Цель достигнута!"}
+};
+const L=[
+ [["soil",20],["clay",30],["sand",30],["oil",40]],
+ [["soil",15],["sand",30],["sst",40],["shale",30],["oil",40]],
+ [["soil",15],["clay",25],["lime",40],["salt",30],["sst",30],["oil",40]],
+ [["sand",20],["lime",40],["gran",30],["shale",30],["sst",30],["oil",40]],
+ [["soil",10],["clay",20],["sst",30],["salt",30],["gran",40],["shale",30],["lime",30],["oil",40]]
+];
+const $=id=>document.getElementById(id);
+let lv=0,depth=0,clicks=0,score=0,total=0,done=false,layer=-1,cleared=[],sound=true,ctx,busy=false;
+let best=0;try{best=+localStorage.getItem("drill_best")||0}catch(e){}
+function beep(f,d,type){if(!sound)return;try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();const o=ctx.createOscillator(),g=ctx.createGain();o.type=type||"square";o.frequency.value=f;g.gain.setValueAtTime(.08,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+d);o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+d)}catch(e){}}
+function info(id){const r=R[id];$("ichip").style.background=r.c;$("iname").textContent=r.n;$("itext").textContent=r.t}
+function oilTop(){const l=L[lv];return l.slice(0,-1).reduce((a,x)=>a+x[1],0)}
+function load(n,keep){
+  lv=n;depth=0;clicks=0;done=false;layer=-1;if(!keep)score=0;
+  const l=L[lv];total=l.reduce((a,x)=>a+x[1],0);
+  const e=$("earth");e.innerHTML="";let y=0;
+  l.forEach(([id,t],i)=>{const d=document.createElement("div");d.className="layer";d.id="ly"+i;d.style.cssText=`top:${y/total*100}%;height:${t/total*100}%;background:${R[id].c}`;d.innerHTML=`<span>${R[id].n}</span>`;e.appendChild(d);y+=t});
+  const h=document.createElement("div");h.className="hole";h.id="hole";h.style.height="0";e.appendChild(h);
+  $("stage").classList.remove("win");$("msg").classList.remove("show");$("drill").disabled=false;
+  info("soil");$("iname").textContent="Готов к бурению";$("itext").textContent="Нажми «Бурить» и спускайся вниз. Мягкие породы проходятся быстро, твёрдые — медленнее.";$("ichip").style.background="#ddd";
+  tabs();upd();
+}
+function tabs(){const t=$("tabs");t.innerHTML="";L.forEach((_,i)=>{const b=document.createElement("button");b.className="tab"+(i==lv?" cur":"")+(cleared[i]?" ok":"");b.textContent=cleared[i]?"✓ "+(i+1):"Ур. "+(i+1);b.onclick=()=>load(i,false);t.appendChild(b)})}
+function upd(){$("depth").textContent=Math.round(depth);$("score").textContent=score;$("clicks").textContent=clicks;$("prog").style.width=Math.min(100,depth/oilTop()*100)+"%";$("hole").style.height=depth/total*100+"%";$("best").textContent=best?"Рекорд: "+best:""}
+function at(d){let y=0;const l=L[lv];for(let i=0;i<l.length;i++){if(d<y+l[i][1])return i;y+=l[i][1]}return l.length-1}
+function drill(){
+  if(done)return;
+  const l=L[lv],top=oilTop(),cur=at(depth),step=R[l[cur][0]].s;
+  clicks++;score+=10;depth=Math.min(top,depth+step);
+  const sky=$("sky");sky.classList.remove("rig-shake");void sky.offsetWidth;sky.classList.add("rig-shake");
+  beep(step<10?110:170,.12,"sawtooth");
+  const n=at(depth);
+  if(depth>=top){win();return}
+  if(n!==layer){layer=n;score+=100;$("ly"+n).classList.add("on");info(l[n][0]);beep(520,.15,"triangle")}
+  upd();
+}
+function win(){
+  done=true;const l=L[lv];
+  for(let i=0;i<l.length;i++)$("ly"+i).classList.add("on");
+  score+=500;cleared[lv]=true;info("oil");$("stage").classList.add("win");$("drill").disabled=true;
+  if(score>best){best=score;try{localStorage.setItem("drill_best",best)}catch(e){}}
+  upd();tabs();
+  [523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.25,"triangle"),i*140));
+  const last=lv==L.length-1;
+  $("mt").textContent=last?"🏆 Вы прошли все уровни!":"🛢️ Нефть найдена!";
+  $("mp").textContent=`Уровень ${lv+1}: глубина ${top} м, ударов ${clicks}. Очки: ${score}.`+(last?" Вы настоящий мастер-бурильщик!":"");
+  $("next").textContent=last?"Играть сначала":"Следующий уровень";
+  $("msg").classList.add("show");
+}
+$("drill").onclick=drill;
+$("restart").onclick=()=>{cleared=[];load(lv,false);cleared=[];tabs()};
+$("next").onclick=()=>{if(lv==L.length-1){cleared=[];score=0;load(0,false)}else load(lv+1,true)};
+$("snd").onclick=()=>{sound=!sound;$("snd").textContent=sound?"🔊":"🔇"};
+document.addEventListener("keydown",e=>{if(e.code=="Space"&&e.target.tagName!="BUTTON"){e.preventDefault();drill()}});
+$("rocks").innerHTML=Object.values(R).map(r=>`<div><i class="chip" style="background:${r.c}"></i><p style="margin:0"><b>${r.n}</b><span>${r.t}</span></p></div>`).join("");
+load(0);
+</script>
+</body>
+</html>
